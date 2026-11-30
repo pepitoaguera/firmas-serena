@@ -209,12 +209,13 @@ form{display:grid;gap:15px}
           <label for="direccionOtra">Otra dirección</label>
           <input id="direccionOtra" name="direccionOtra" type="text" placeholder="Calle 123, piso, ciudad" maxlength="90">
         </div>
-        <details class="redes-dd" id="redes-dd"><summary>URL redes</summary>
+        <details class="redes-dd" id="redes-dd"><summary>URL redes y web</summary>
         <fieldset class="field redes-set">
-          <legend class="opt" style="font-weight:400">Tildá las redes que querés mostrar y revisá su link.</legend>
+          <legend class="opt" style="font-weight:400">Tildá lo que querés mostrar y revisá cada link.</legend>
           <div class="red"><input type="checkbox" id="on-fb" checked><label for="on-fb">Facebook</label><input id="url-fb" type="url" aria-label="Link de Facebook"></div>
           <div class="red"><input type="checkbox" id="on-ig" checked><label for="on-ig">Instagram</label><input id="url-ig" type="url" aria-label="Link de Instagram"></div>
           <div class="red"><input type="checkbox" id="on-in" checked><label for="on-in">LinkedIn</label><input id="url-in" type="url" aria-label="Link de LinkedIn"></div>
+          <div class="red"><input type="checkbox" id="on-web" checked><label for="on-web">Web</label><input id="url-web" type="url" aria-label="Dirección de la web"></div>
         </fieldset>
         </details>
         <div class="form-foot">
@@ -383,7 +384,7 @@ form{display:grid;gap:15px}
   var STORE = "firmas-serena-v3";
 
   var $ = function(id){ return document.getElementById(id); };
-  var fields = ["nombre","puesto","area","telefono","interno","email","direccionOtra","url-fb","url-ig","url-in"];
+  var fields = ["nombre","puesto","area","telefono","interno","email","direccionOtra","url-fb","url-ig","url-in","url-web"];
   var REDES = [["fb","scFb","Facebook"],["ig","scIg","Instagram"],["in","scIn","LinkedIn"]];
   var state = { variant: "blanco" };
 
@@ -503,8 +504,15 @@ form{display:grid;gap:15px}
   }
   function redes(mode){
     var list = redesActivas();
-    var web = '<td valign="middle" style="font-family:' + F + ';font-size:12.5px;line-height:16px;color:' + C.body + ';white-space:nowrap;">' + link(CONFIG.web, esc(CONFIG.webLabel), C.body) + '</td>';
-    var sepTd = list.length ? '<td valign="middle" style="padding:0 10px;font-family:' + F + ';font-size:13px;line-height:16px;color:' + C.sep + ';">|</td>' : '';
+    var wu = $("url-web").value.trim(), web = "";
+    if ($("on-web").checked && wu) {
+      var href = /^https?:\/\//i.test(wu) ? wu : "https://" + wu;
+      var label = wu.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
+      web = '<td valign="middle">' + T + ' style="border-collapse:separate;"><tr><td bgcolor="#6c02c9" style="background-color:#6c02c9;border-radius:12px;padding:3px 11px;font-family:' + F + ';font-size:11.5px;line-height:16px;white-space:nowrap;">' +
+        '<a href="' + esc(href) + '" target="_blank" style="color:#ffffff;font-weight:bold;text-decoration:none;">' + esc(label) + '</a></td></tr></table></td>';
+    }
+    if (!list.length && !web) return "";
+    var sepTd = (list.length && web) ? '<td valign="middle" style="padding:0 10px;font-family:' + F + ';font-size:13px;line-height:16px;color:' + C.sep + ';">|</td>' : '';
     return '<div style="height:10px;line-height:10px;font-size:0;">&nbsp;</div>' + T + ' style="border-collapse:collapse;"><tr>' + list.map(function(r, i){
       return '<td valign="middle" style="padding:0 ' + (i < list.length - 1 ? '6px' : '0') + ' 0 0;"><a href="' + esc(r[2]) + '" target="_blank" style="text-decoration:none;">' + img(r[0], mode, r[1]) + '</a></td>';
     }).join("") + sepTd + web + '</tr></table>';
@@ -610,7 +618,7 @@ form{display:grid;gap:15px}
     try {
       var o = { variant: state.variant, direccion: $("direccion").value };
       fields.forEach(function(f){ o[f] = $(f).value; });
-      REDES.forEach(function(r){ o["on-" + r[0]] = $("on-" + r[0]).checked; });
+      ["fb","ig","in","web"].forEach(function(k){ o["on-" + k] = $("on-" + k).checked; });
       localStorage.setItem(STORE, JSON.stringify(o));
     } catch(e) {}
   }
@@ -619,7 +627,7 @@ form{display:grid;gap:15px}
       var o = JSON.parse(localStorage.getItem(STORE) || "null");
       if (!o) return;
       fields.forEach(function(f){ if (typeof o[f] === "string") $(f).value = o[f]; });
-      REDES.forEach(function(r){ if (typeof o["on-" + r[0]] === "boolean") $("on-" + r[0]).checked = o["on-" + r[0]]; });
+      ["fb","ig","in","web"].forEach(function(k){ if (typeof o["on-" + k] === "boolean") $("on-" + k).checked = o["on-" + k]; });
       if (o.direccion && $("direccion").querySelector('option[value="' + CSS.escape(o.direccion) + '"]')) $("direccion").value = o.direccion;
       if (o.variant && DESC[o.variant]) state.variant = o.variant;
     } catch(e) {}
@@ -748,6 +756,7 @@ form{display:grid;gap:15px}
 
   function setRedesDefault(){
     CONFIG.redes.forEach(function(r, i){ $("url-" + REDES[i][0]).value = r[2]; $("on-" + REDES[i][0]).checked = true; });
+    $("url-web").value = CONFIG.web; $("on-web").checked = true;
   }
   setRedesDefault();
   load();
